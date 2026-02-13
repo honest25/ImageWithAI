@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lumina • AI Media Studio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+        
+        :root {
+            --font-sans: 'Inter', system_ui, sans-serif;
+        }
+        
+        body {
+            font-family: var(--font-sans);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .app-container {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        .chat-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-scroll::-webkit-scrollbar-thumb {
+            background: #22c55e;
+            border-radius: 20px;
+        }
+        
+        .media-container {
+            background: #0a0a0a;
+        }
+        
+        .generated-media {
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-200">
+    <div class="app-container">
+        <!-- SIDEBAR -->
+        <div class="w-72 bg-zinc-900 border-r border-zinc-800 flex flex-col">
+            <!-- NEW CREATION -->
+            <div class="p-6">
+                <button onclick="newCreation()" 
+                        class="w-full bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 transition-all duration-200 text-white font-semibold py-4 rounded-3xl flex items-center justify-center gap-3 text-lg shadow-xl shadow-green-500/30">
+                    <i class="fa-solid fa-sparkles"></i>
+                    <span>New Creation</span>
+                </button>
+            </div>
+            
+            <!-- CREATIONS LIST -->
+            <div class="flex-1 overflow-auto chat-scroll px-3 py-2" id="creations-list">
+                <!-- Populated by JS -->
+            </div>
+            
+            <!-- SETTINGS -->
+            <div class="p-6 border-t border-zinc-800 mt-auto">
+                <button onclick="showSettings()" 
+                        class="w-full flex items-center gap-3 px-4 py-3 rounded-3xl hover:bg-zinc-800 transition-colors text-zinc-400 hover:text-white">
+                    <i class="fa-solid fa-gear text-xl"></i>
+                    <span class="font-medium">Settings</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- MAIN -->
+        <div class="flex-1 flex flex-col">
+            <!-- HEADER -->
+            <div class="h-16 bg-zinc-900 border-b border-zinc-800 flex items-center px-8">
+                <!-- Traffic -->
+                <div class="flex gap-2">
+                    <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                    <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                </div>
+                
+                <!-- Title -->
+                <div class="flex-1 text-center">
+                    <div class="inline-flex items-center gap-2 bg-zinc-800 rounded-3xl px-6 py-1.5">
+                        <span class="text-emerald-400 text-2xl">✦</span>
+                        <span id="creation-title" class="font-semibold text-xl">Untitled Creation</span>
+                    </div>
+                </div>
+                
+                <!-- Controls -->
+                <div class="flex items-center gap-6">
+                    <div class="flex bg-zinc-800 rounded-3xl p-1">
+                        <button onclick="setViewMode('image')" id="image-tab"
+                                class="px-8 py-2 rounded-3xl text-sm font-semibold transition-all">Images</button>
+                        <button onclick="setViewMode('video')" id="video-tab"
+                                class="px-8 py-2 rounded-3xl text-sm font-semibold transition-all">Videos</button>
+                    </div>
+                    
+                    <button onclick="downloadCurrent()" 
+                            class="flex items-center gap-2 bg-white text-black hover:bg-zinc-200 px-6 py-3 rounded-3xl font-semibold text-sm">
+                        <i class="fa-solid fa-download"></i>
+                        Download
+                    </button>
+                </div>
+            </div>
+            
+            <!-- CONTENT AREA -->
+            <div class="flex flex-1 overflow-hidden">
+                <!-- CHAT -->
+                <div class="w-[42%] border-r border-zinc-800 flex flex-col bg-zinc-950">
+                    <div class="px-8 py-6 border-b border-zinc-800 bg-zinc-900 flex items-center gap-4">
+                        <div class="text-3xl">🪄</div>
+                        <div>
+                            <div class="text-lg font-semibold">Creative Studio</div>
+                            <div class="text-emerald-400 text-xs">POWERED BY DEEPSEEK R1</div>
+                        </div>
+                    </div>
+                    
+                    <div id="chat-messages" class="flex-1 overflow-auto chat-scroll p-8 space-y-10">
+                        <!-- JS populated -->
+                    </div>
+                </div>
+                
+                <!-- MEDIA VIEWER -->
+                <div class="flex-1 flex flex-col media-container">
+                    <!-- Media Display -->
+                    <div class="flex-1 flex items-center justify-center p-12 relative" id="media-viewer">
+                        <div id="image-view" class="hidden w-full h-full flex items-center justify-center">
+                            <img id="generated-image" 
+                                 class="generated-media max-h-full max-w-full rounded-3xl shadow-2xl border border-zinc-800"
+                                 alt="Generated Image">
+                        </div>
+                        
+                        <div id="video-view" class="hidden w-full h-full flex items-center justify-center">
+                            <video id="generated-video" 
+                                   class="generated-media max-h-full max-w-full rounded-3xl shadow-2xl border border-zinc-800"
+                                   controls autoplay loop></video>
+                        </div>
+                        
+                        <!-- Empty State -->
+                        <div id="empty-state" class="text-center">
+                            <div class="text-8xl mb-6 opacity-10">✦</div>
+                            <div class="text-3xl font-light tracking-tighter text-zinc-400">Describe your vision</div>
+                            <div class="text-zinc-500 mt-3 max-w-xs mx-auto">The AI will turn your words into stunning images and cinematic videos</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Prompt Info -->
+                    <div class="bg-zinc-900 border-t border-zinc-800 p-6">
+                        <div class="flex items-center justify-between text-xs uppercase tracking-widest text-zinc-500">
+                            <div id="media-type-badge" class="px-4 py-1 bg-zinc-800 rounded-full">IMAGE</div>
+                            <div id="media-prompt" class="text-zinc-400 line-clamp-1 max-w-md"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- FOOTER INPUT -->
+            <div class="bg-zinc-900 border-t border-zinc-800 p-6 flex-shrink-0">
+                <div class="max-w-4xl mx-auto relative">
+                    <textarea id="user-input" rows="2"
+                              class="w-full bg-zinc-800 border border-zinc-700 focus:border-emerald-500 rounded-3xl px-8 py-7 text-lg resize-y max-h-40 outline-none"
+                              placeholder="A cyberpunk samurai walking through neon Tokyo at night, heavy rain, cinematic lighting..."></textarea>
+                    
+                    <button onclick="sendPrompt()" 
+                            class="absolute bottom-6 right-6 bg-emerald-500 hover:bg-emerald-600 w-14 h-14 rounded-3xl flex items-center justify-center text-3xl transition-all active:scale-90">
+                        <i class="fa-solid fa-arrow-up"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/90 hidden flex items-center justify-center z-50">
+        <div class="bg-zinc-900 w-full max-w-lg rounded-3xl overflow-hidden">
+            <div class="px-10 py-8 border-b border-zinc-700 flex items-center">
+                <i class="fa-solid fa-gear text-3xl text-emerald-400 mr-4"></i>
+                <h2 class="text-3xl font-semibold">Studio Settings</h2>
+            </div>
+            
+            <div class="p-10 space-y-8">
+                <div>
+                    <label class="block text-xs font-mono text-zinc-400 mb-3">OPENROUTER ENDPOINT</label>
+                    <input id="api-url" type="text" 
+                           class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-6 py-5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-zinc-400 mb-3">API KEY</label>
+                    <input id="api-key" type="password" 
+                           class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-6 py-5 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-mono text-zinc-400 mb-3">MODEL</label>
+                    <input id="model-id" type="text" 
+                           class="w-full bg-zinc-800 border border-zinc-700 rounded-2xl px-6 py-5 text-sm">
+                </div>
+            </div>
+            
+            <div class="flex border-t border-zinc-700">
+                <button onclick="hideSettings()" 
+                        class="flex-1 py-6 text-zinc-400 hover:bg-zinc-800 font-medium">Cancel</button>
+                <button onclick="saveSettings()" 
+                        class="flex-1 py-6 bg-emerald-500 hover:bg-emerald-600 font-semibold">Save &amp; Apply</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // ====================== CONFIG & STATE ======================
+        let API_URL = "https://openrouter.ai/api/v1/chat/completions"
+        let API_KEY = ""
+        let MODEL = "deepseek/deepseek-r1:free"
+        
+        const SYSTEM_PROMPT = `You are Lumina, a world-class AI media generator.
+When the user describes a scene, you respond with **ONLY** a valid JSON object (no extra text, no markdown):
+
+{
+  "mediaType": "image" | "video",
+  "title": "A short catchy title",
+  "prompt": "Extremely detailed, high-quality generation prompt",
+  "aspect": "16:9" | "9:16" | "1:1",
+  "mood": "cinematic, dreamy, dark, vibrant, etc."
+}
+
+Always choose "image" unless the user specifically asks for video. Make prompts ultra-detailed.`
+        
+        let creations = []
+        let currentCreationId = null
+        let currentViewMode = "image"
+        
+        // ====================== UTILITIES ======================
+        function hashString(str) {
+            let hash = 0
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i)
+                hash = ((hash << 5) - hash) + char
+                hash = hash & hash
+            }
+            return Math.abs(hash)
+        }
+        
+        function escapeHtml(text) {
+            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        }
+        
+        function showToast(msg) {
+            const t = document.createElement('div')
+            t.style.cssText = `position:fixed;bottom:40px;left:50%;transform:translateX(-50%);background:#18181b;color:white;padding:16px 32px;border-radius:9999px;box-shadow:0 20px 25px -5px rgb(0 0 0 / 0.4);z-index:9999;opacity:0;transition:all .3s`
+            t.textContent = msg
+            document.body.appendChild(t)
+            setTimeout(() => t.style.opacity = 1, 10)
+            setTimeout(() => {
+                t.style.opacity = 0
+                setTimeout(() => t.remove(), 400)
+            }, 2500)
+        }
+        
+        // ====================== STORAGE ======================
+        function loadData() {
+            const savedSettings = localStorage.getItem('luminaSettings')
+            if (savedSettings) {
+                const s = JSON.parse(savedSettings)
+                API_URL = s.apiUrl || API_URL
+                API_KEY = s.apiKey || API_KEY
+                MODEL = s.model || MODEL
+            }
+            
+            const savedCreations = localStorage.getItem('luminaCreations')
+            if (savedCreations) {
+                creations = JSON.parse(savedCreations)
+            } else {
+                creations = []
+            }
+            
+            if (creations.length === 0) {
+                newCreation(true)
+            } else {
+                currentCreationId = creations[0].id
+            }
+        }
+        
+        function saveData() {
+            localStorage.setItem('luminaSettings', JSON.stringify({
+                apiUrl: API_URL,
+                apiKey: API_KEY,
+                model: MODEL
+            }))
+            localStorage.setItem('luminaCreations', JSON.stringify(creations))
+        }
+        
+        // ====================== CREATIONS ======================
+        function newCreation(isFirst = false) {
+            const creation = {
+                id: Date.now(),
+                name: `Creation ${creations.length + 1}`,
+                messages: [],
+                lastMedia: null,
+                lastType: "image"
+            }
+            creations.unshift(creation)
+            currentCreationId = creation.id
+            saveData()
+            renderCreationsList()
+            loadCurrentCreation()
+            
+            if (isFirst) {
+                setTimeout(() => {
+                    const c = getCurrentCreation()
+                    c.messages.push({
+                        role: "assistant",
+                        content: JSON.stringify({
+                            mediaType: "image",
+                            title: "Welcome to Lumina",
+                            prompt: "A beautiful cosmic nebula with glowing stars and ethereal light rays, ultra realistic, 8k",
+                            aspect: "16:9",
+                            mood: "dreamy"
+                        })
+                    })
+                    generateMediaFromResponse(c.messages[0].content)
+                    saveData()
+                    renderChat()
+                }, 600)
+            }
+        }
+        
+        function getCurrentCreation() {
+            return creations.find(c => c.id === currentCreationId)
+        }
+        
+        function loadCurrentCreation() {
+            const c = getCurrentCreation()
+            if (!c) return
+            document.getElementById('creation-title').textContent = c.name
+            renderChat()
+            if (c.lastMedia) {
+                showMedia(c.lastMedia, c.lastType)
+            }
+        }
+        
+        function renderCreationsList() {
+            const container = document.getElementById('creations-list')
+            container.innerHTML = ''
+            
+            creations.forEach(creation => {
+                const active = creation.id === currentCreationId
+                
+                const div = document.createElement('div')
+                div.className = `group px-6 py-5 mx-3 my-2 rounded-3xl flex gap-5 items-center cursor-pointer transition-all ${active ? 'bg-zinc-800' : 'hover:bg-zinc-900'}`
+                div.innerHTML = `
+                    <div class="w-14 h-14 bg-zinc-800 rounded-2xl overflow-hidden flex-shrink-0 border border-zinc-700">
+                        ${creation.lastMedia ? 
+                            (creation.lastType === 'image' ? 
+                                `<img src="${creation.lastMedia}" class="w-full h-full object-cover">` : 
+                                `<div class="w-full h-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center"><i class="fa-solid fa-film text-3xl text-white"></i></div>`) 
+                            : `<div class="w-full h-full bg-zinc-950 flex items-center justify-center text-4xl opacity-30">✦</div>`}
+                    </div>
+                    <div class="flex-1">
+                        <div class="font-semibold">${creation.name}</div>
+                        <div class="text-xs text-zinc-500">${creation.messages.length} prompts</div>
+                    </div>
+                `
+                div.onclick = () => {
+                    currentCreationId = creation.id
+                    saveData()
+                    renderCreationsList()
+                    loadCurrentCreation()
+                }
+                container.appendChild(div)
+            })
+        }
+        
+        // ====================== CHAT ======================
+        function renderChat() {
+            const container = document.getElementById('chat-messages')
+            container.innerHTML = ''
+            
+            const creation = getCurrentCreation()
+            if (!creation) return
+            
+            creation.messages.forEach((msg, idx) => {
+                const bubble = document.createElement('div')
+                bubble.className = `flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`
+                
+                if (msg.role === 'user') {
+                    bubble.innerHTML = `
+                        <div class="max-w-[75%] bg-emerald-600 text-white px-7 py-5 rounded-3xl rounded-br-none">
+                            ${msg.content}
+                        </div>
+                    `
+                } else {
+                    let parsed
+                    try {
+                        parsed = JSON.parse(msg.content)
+                    } catch(e) {
+                        parsed = { title: "Media", prompt: msg.content }
+                    }
+                    
+                    bubble.innerHTML = `
+                        <div class="max-w-[85%]">
+                            <div class="flex gap-4 items-start">
+                                <div class="w-10 h-10 bg-gradient-to-br from-emerald-400 to-cyan-400 rounded-2xl flex items-center justify-center flex-shrink-0">🪄</div>
+                                <div>
+                                    <div class="text-emerald-400 font-medium text-sm mb-1">LUMINA GENERATED</div>
+                                    <div class="bg-zinc-900 border border-zinc-700 rounded-3xl p-5">
+                                        <div class="text-white font-medium">${parsed.title || 'Untitled'}</div>
+                                        <div class="text-zinc-400 text-sm mt-3 line-clamp-3">${parsed.prompt}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `
+                }
+                container.appendChild(bubble)
+            })
+            container.scrollTop = container.scrollHeight
+        }
+        
+        // ====================== MEDIA GENERATION ======================
+        function generateMediaFromResponse(jsonStr) {
+            let data
+            try {
+                data = JSON.parse(jsonStr)
+            } catch(e) {
+                data = { mediaType: "image", prompt: "Abstract art" }
+            }
+            
+            const creation = getCurrentCreation()
+            if (!creation) return
+            
+            creation.lastType = data.mediaType || "image"
+            
+            let mediaUrl = ""
+            
+            if (data.mediaType === "video") {
+                // Sample cinematic videos (public domain / free stock)
+                const videos = [
+                    "https://assets.mixkit.co/videos/preview/562/562-large.mp4",
+                    "https://assets.mixkit.co/videos/preview/124/124-large.mp4",
+                    "https://assets.mixkit.co/videos/preview/342/342-large.mp4"
+                ]
+                mediaUrl = videos[Math.floor(Math.random() * videos.length)]
+            } else {
+                // Image using picsum with seed from prompt
+                const seed = hashString(data.prompt || "lumina") % 1084 + 1
+                mediaUrl = `https://picsum.photos/id/${seed}/1200/800`
+            }
+            
+            creation.lastMedia = mediaUrl
+            saveData()
+            
+            showMedia(mediaUrl, creation.lastType)
+            renderCreationsList()
+        }
+        
+        function showMedia(url, type) {
+            document.getElementById('empty-state').classList.add('hidden')
+            
+            const imgView = document.getElementById('image-view')
+            const videoView = document.getElementById('video-view')
+            
+            if (type === "image") {
+                imgView.classList.remove('hidden')
+                videoView.classList.add('hidden')
+                document.getElementById('generated-image').src = url
+            } else {
+                imgView.classList.add('hidden')
+                videoView.classList.remove('hidden')
+                const videoEl = document.getElementById('generated-video')
+                videoEl.src = url
+                videoEl.play()
+            }
+            
+            // Update badge
+            document.getElementById('media-type-badge').textContent = type.toUpperCase()
+        }
+        
+        // ====================== SEND ======================
+        async function sendPrompt() {
+            const input = document.getElementById('user-input')
+            const text = input.value.trim()
+            if (!text) return
+            
+            const creation = getCurrentCreation()
+            if (!creation) newCreation()
+            
+            // Add user message
+            creation.messages.push({ role: "user", content: text })
+            renderChat()
+            input.value = ""
+            saveData()
+            
+            // Loading indicator
+            const chatContainer = document.getElementById('chat-messages')
+            const loading = document.createElement('div')
+            loading.id = 'loading'
+            loading.className = "flex justify-start"
+            loading.innerHTML = `
+                <div class="flex items-center gap-4">
+                    <div class="w-10 h-10 bg-emerald-500 rounded-2xl flex items-center justify-center animate-pulse">🪄</div>
+                    <div>
+                        <div class="text-emerald-400 text-sm">Crafting your vision...</div>
+                        <div class="h-2 w-48 bg-zinc-800 rounded mt-3 overflow-hidden">
+                            <div class="h-full w-1/3 bg-emerald-400 animate-[loading_1.5s_infinite]"></div>
+                        </div>
+                    </div>
+                </div>
+            `
+            chatContainer.appendChild(loading)
+            chatContainer.scrollTop = chatContainer.scrollHeight
+            
+            try {
+                if (!API_KEY) throw new Error("Set your API key in Settings")
+                
+                const res = await fetch(API_URL, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${API_KEY}`,
+                        "HTTP-Referer": "https://lumina.local",
+                        "X-Title": "Lumina AI Studio"
+                    },
+                    body: JSON.stringify({
+                        model: MODEL,
+                        messages: [
+                            { role: "system", content: SYSTEM_PROMPT },
+                            ...creation.messages
+                        ],
+                        temperature: 0.85,
+                        max_tokens: 800
+                    })
+                })
+                
+                const rawText = await res.text()
+                
+                if (!res.ok) {
+                    alert("API Error: " + rawText)
+                    throw new Error(rawText)
+                }
+                
+                const data = JSON.parse(rawText)
+                const aiResponse = data.choices[0].message.content.trim()
+                
+                // Add AI response
+                creation.messages.push({ role: "assistant", content: aiResponse })
+                saveData()
+                
+                // Generate media
+                generateMediaFromResponse(aiResponse)
+                
+                renderChat()
+                
+            } catch (err) {
+                console.error(err)
+                alert("Generation failed. " + err.message)
+            } finally {
+                const loadingEl = document.getElementById('loading')
+                if (loadingEl) loadingEl.remove()
+            }
+        }
+        
+        // ====================== VIEW & DOWNLOAD ======================
+        function setViewMode(mode) {
+            currentViewMode = mode
+            document.getElementById('image-tab').classList.toggle('bg-zinc-700', mode === 'image')
+            document.getElementById('video-tab').classList.toggle('bg-zinc-700', mode === 'video')
+        }
+        
+        function downloadCurrent() {
+            const creation = getCurrentCreation()
+            if (!creation || !creation.lastMedia) {
+                showToast("Nothing to download yet")
+                return
+            }
+            
+            if (creation.lastType === "image") {
+                fetch(creation.lastMedia)
+                    .then(r => r.blob())
+                    .then(blob => {
+                        const url = URL.createObjectURL(blob)
+                        const a = document.createElement('a')
+                        a.href = url
+                        a.download = `${creation.name}.jpg`
+                        a.click()
+                        URL.revokeObjectURL(url)
+                    })
+            } else {
+                showToast("Video download started (demo)")
+                // In real app would trigger actual download
+            }
+        }
+        
+        // ====================== SETTINGS ======================
+        function showSettings() {
+            document.getElementById('settings-modal').classList.remove('hidden')
+            document.getElementById('api-url').value = API_URL
+            document.getElementById('api-key').value = API_KEY
+            document.getElementById('model-id').value = MODEL
+        }
+        
+        function hideSettings() {
+            document.getElementById('settings-modal').classList.add('hidden')
+        }
+        
+        function saveSettings() {
+            API_URL = document.getElementById('api-url').value.trim()
+            API_KEY = document.getElementById('api-key').value.trim()
+            MODEL = document.getElementById('model-id').value.trim()
+            saveData()
+            hideSettings()
+            showToast("Settings saved ✓")
+        }
+        
+        // ====================== INIT ======================
+        window.onload = () => {
+            loadData()
+            renderCreationsList()
+            loadCurrentCreation()
+            setViewMode('image')
+            
+            // Enter to send
+            document.getElementById('user-input').addEventListener('keydown', e => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault()
+                    sendPrompt()
+                }
+            })
+        }
+    </script>
+</body>
+</html>
